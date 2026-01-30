@@ -41,7 +41,8 @@ The UI will automatically pull from that table.
 - Text tokenization uses the lightweight `@dqbd/tiktoken/lite` package with the `cl100k_base` vocabulary (same as GPT-4o). If the tokenizer fails to load it falls back to a simple characters/4 heuristic.
 - Vision tokens follow OpenAI's May 2024 guidance: each image is tiled in 512x512 squares, then multiplied by 85 (high detail) or 42 (low detail) tokens per tile. The selected model's input pricing is applied to both text and image tokens.
 
-## Notes
+## Notes & attribution
 
 - Because everything runs client-side, very large prompts or dozens of images may impact browser performance.
 - Always compare against real API invoices before rolling changes into production.
+- The entire codebase (UI, logic, copy) was produced collaboratively with OpenAI's Codex coding agent—no manual coding outside of prompts.
