@@ -1,15 +1,14 @@
 "use client";
 
-import { ChangeEvent, useMemo, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_MODEL_ID,
   MODEL_PRICING,
-  ModelId,
-  DetailLevel,
   costForTokens,
   tokensForImage,
 } from "../lib/pricing";
-import { countPromptTokens } from "../lib/tokenizer";
+import type { DetailLevel, ModelId } from "../lib/pricing";
+import { countPromptTokens, ensureTokenizerLoaded } from "../lib/tokenizer";
 
 const numberFormatter = new Intl.NumberFormat("en-US");
 const usdFormatter = new Intl.NumberFormat("en-US", {
@@ -36,6 +35,24 @@ export default function HomePage() {
   const [expectedOutputTokens, setExpectedOutputTokens] = useState<number>(250);
   const [images, setImages] = useState<PromptImage[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [tokenizerReadyVersion, setTokenizerReadyVersion] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    ensureTokenizerLoaded()
+      .then(() => {
+        if (!cancelled) {
+          setTokenizerReadyVersion((value) => value + 1);
+        }
+      })
+      .catch(() => {
+        // tokenizer failed to load; fallback estimate will remain active
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const pricing = MODEL_PRICING[modelId];
 
@@ -51,7 +68,10 @@ export default function HomePage() {
     });
   }, [images, pricing]);
 
-  const textTokens = useMemo(() => countPromptTokens(prompt), [prompt]);
+  const textTokens = useMemo(
+    () => countPromptTokens(prompt),
+    [prompt, tokenizerReadyVersion]
+  );
   const imageTokens = useMemo(
     () => imageEstimates.reduce((sum, image) => sum + image.tokens, 0),
     [imageEstimates]
